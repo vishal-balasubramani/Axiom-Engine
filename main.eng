@@ -1,0 +1,71 @@
+# ==========================================
+# TOUGH TREE TEST: Iterative Binary Search
+# ==========================================
+
+blueprint Database:
+    
+    # 1. Allocate the Binary Tree
+    create tree root_node
+
+    setup:
+        show "Initializing Server Network (BST)..."
+        insert 50 into root_node
+        insert 25 into root_node
+        insert 75 into root_node
+        insert 15 into root_node
+        insert 35 into root_node
+        insert 60 into root_node
+        insert 85 into root_node
+    finish
+
+    # 2. Advanced Pointer Navigation Algorithm
+    action searchFor(number target):
+        show "--- Searching for Server: " + target + " ---"
+
+        # Create a temporary traversal pointer and point it to the root
+        create tree current
+        set current = root_node
+        
+        create flag found = false
+
+        # Loop until we hit a dead end (nullptr)
+        while current is not equal to nullptr:
+            
+            # Extract data from the memory pointer
+            create number val = 0
+            set val = current->data
+
+            if val is equal to target:
+                show "SUCCESS: Server " + val + " located in memory!"
+                set found = true
+                stop
+            finish
+
+            # Navigate the pointers based on BST logic
+            if target is less than val:
+                show "Target is smaller. Routing LEFT from " + val
+                set current = current->left
+            otherwise:
+                show "Target is larger. Routing RIGHT from " + val
+                set current = current->right
+            finish
+        finish
+
+        if found is equal to false:
+            show "FAILED: Server " + target + " does not exist in this network."
+        finish
+    finish
+finish blueprint
+
+# ==========================================
+# --- Execution ---
+# ==========================================
+create Database db
+
+# Test a successful search
+run db.searchFor(35)
+
+show ""
+
+# Test a failing search
+run db.searchFor(99)
