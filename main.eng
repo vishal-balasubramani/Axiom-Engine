@@ -1,71 +1,54 @@
 # ==========================================
-# TOUGH TREE TEST: Iterative Binary Search
+# STRESS TEST: Broken Network Router
+# Tests: Multiple GCC Compiler Violations
 # ==========================================
 
-blueprint Database:
-    
-    # 1. Allocate the Binary Tree
-    create tree root_node
+blueprint NetworkRouter:
+    # Trap 1: Type Mismatch (Text into Number)
+    create number max_nodes = "High"
+
+    create graph network
 
     setup:
-        show "Initializing Server Network (BST)..."
-        insert 50 into root_node
-        insert 25 into root_node
-        insert 75 into root_node
-        insert 15 into root_node
-        insert 35 into root_node
-        insert 60 into root_node
-        insert 85 into root_node
+        # Trap 2: Undeclared Variable
+        set active_connections = 5
+
+        # Trap 3: Wrong Map Key Type (Graph uses numbers, we give it text)
+        connect "RouterA" and 2 in network
+        connect 2 and 3 in network
     finish
 
-    # 2. Advanced Pointer Navigation Algorithm
-    action searchFor(number target):
-        show "--- Searching for Server: " + target + " ---"
+    number action findRoute(number start_node, number end_node):
+        create set visited
+        create queue search_q
 
-        # Create a temporary traversal pointer and point it to the root
-        create tree current
-        set current = root_node
-        
-        create flag found = false
+        push start_node to search_q
 
-        # Loop until we hit a dead end (nullptr)
-        while current is not equal to nullptr:
+        while search_q is not empty:
             
-            # Extract data from the memory pointer
-            create number val = 0
-            set val = current->data
+            # Trap 4: Invalid Assignment (Queue holds numbers, 'current' is text)
+            create text current = ""
+            peek search_q into current
 
-            if val is equal to target:
-                show "SUCCESS: Server " + val + " located in memory!"
-                set found = true
-                stop
+            pop from search_q
+
+            if current is equal to end_node:
+                show "Route found!"
+                # Trap 5: Invalid Return Type (Action expects a number, returning text)
+                give back "Found It"
             finish
 
-            # Navigate the pointers based on BST logic
-            if target is less than val:
-                show "Target is smaller. Routing LEFT from " + val
-                set current = current->left
-            otherwise:
-                show "Target is larger. Routing RIGHT from " + val
-                set current = current->right
-            finish
+            # Trap 6: Unprintable Type (Trying to print an entire std::set directly)
+            show "Visited nodes: " + visited
         finish
-
-        if found is equal to false:
-            show "FAILED: Server " + target + " does not exist in this network."
-        finish
+        
+        give back -1
     finish
 finish blueprint
 
-# ==========================================
-# --- Execution ---
-# ==========================================
-create Database db
 
-# Test a successful search
-run db.searchFor(35)
+show "Booting router..."
+create NetworkRouter router
 
-show ""
-
-# Test a failing search
-run db.searchFor(99)
+# Trap 7: Too Few Arguments (Action requires 2 parameters, we only give 1)
+run router.findRoute(1)

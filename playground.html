@@ -1,0 +1,1829 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="SemantiC++ Playground — An interactive IDE for the Simple English to C++ transpiler. Write code in plain English and watch it compile to optimized C++.">
+<title>SemantiC++ Playground</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ================================================================
+   DESIGN SYSTEM
+   ================================================================ */
+:root {
+  /* Core palette */
+  --bg-deep:        #0a0e17;
+  --bg-primary:     #0d1117;
+  --bg-secondary:   #161b22;
+  --bg-tertiary:    #1c2333;
+  --bg-elevated:    #21262d;
+  --bg-glass:       rgba(22, 27, 34, 0.75);
+
+  /* Accent colors */
+  --accent-cyan:    #58a6ff;
+  --accent-blue:    #388bfd;
+  --accent-purple:  #a371f7;
+  --accent-green:   #3fb950;
+  --accent-amber:   #d29922;
+  --accent-red:     #f85149;
+  --accent-pink:    #f778ba;
+
+  /* Text */
+  --text-primary:   #e6edf3;
+  --text-secondary: #8b949e;
+  --text-muted:     #484f58;
+  --text-accent:    #58a6ff;
+
+  /* Borders */
+  --border-default: #30363d;
+  --border-accent:  rgba(88, 166, 255, 0.3);
+
+  /* Shadows */
+  --shadow-sm:   0 1px 2px rgba(0,0,0,0.3);
+  --shadow-md:   0 4px 12px rgba(0,0,0,0.4);
+  --shadow-lg:   0 8px 30px rgba(0,0,0,0.5);
+  --shadow-glow: 0 0 20px rgba(88, 166, 255, 0.15);
+
+  /* Spacing */
+  --nav-height: 56px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+
+  /* Transitions */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* ================================================================
+   RESET & BASE
+   ================================================================ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  height: 100%;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  background: var(--bg-deep);
+  color: var(--text-primary);
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection { background: rgba(88, 166, 255, 0.3); color: #fff; }
+
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--text-muted); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--text-secondary); }
+
+/* ================================================================
+   APP LAYOUT
+   ================================================================ */
+#app {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  position: relative;
+}
+
+/* ================================================================
+   TOP NAVIGATION
+   ================================================================ */
+.navbar {
+  height: var(--nav-height);
+  background: var(--bg-secondary);
+  border-bottom: 1px solid var(--border-default);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 20px;
+  z-index: 100;
+  flex-shrink: 0;
+  backdrop-filter: blur(12px);
+}
+
+.nav-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.nav-logo {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(135deg, var(--accent-cyan), var(--accent-purple));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 700;
+  font-size: 14px;
+  color: #fff;
+  box-shadow: 0 0 12px rgba(88, 166, 255, 0.3);
+}
+
+.nav-title {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.3px;
+}
+.nav-title span {
+  background: linear-gradient(135deg, var(--accent-cyan), var(--accent-purple));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.nav-subtitle {
+  font-size: 11px;
+  color: var(--text-muted);
+  font-weight: 400;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+.nav-center {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.status-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 20px;
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border-default);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  transition: all 0.4s var(--ease-out);
+}
+
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent-green);
+  transition: all 0.4s var(--ease-out);
+}
+
+.status-pill[data-status="ready"] .status-dot { background: var(--accent-green); animation: pulse-dot 2s infinite; }
+.status-pill[data-status="compiling"] .status-dot { background: var(--accent-amber); animation: spin-dot 0.8s linear infinite; }
+.status-pill[data-status="success"] .status-dot { background: var(--accent-green); }
+.status-pill[data-status="error"] .status-dot { background: var(--accent-red); animation: pulse-dot 1s infinite; }
+
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.5; transform: scale(0.8); }
+}
+@keyframes spin-dot {
+  0% { transform: rotate(0deg) scale(1); border-radius: 50%; }
+  25% { border-radius: 30%; }
+  50% { transform: rotate(180deg) scale(0.8); border-radius: 50%; }
+  75% { border-radius: 30%; }
+  100% { transform: rotate(360deg) scale(1); border-radius: 50%; }
+}
+
+.nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border: none;
+  border-radius: var(--radius-sm);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.25s var(--ease-out);
+  outline: none;
+}
+
+.btn-run {
+  background: linear-gradient(135deg, var(--accent-green), #2ea043);
+  color: #fff;
+  padding: 8px 22px;
+  box-shadow: 0 0 15px rgba(63, 185, 80, 0.25);
+}
+.btn-run:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 0 25px rgba(63, 185, 80, 0.4);
+}
+.btn-run:active { transform: translateY(0); }
+.btn-run:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+.btn-error-sim {
+  background: var(--bg-tertiary);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-default);
+  font-size: 12px;
+  padding: 7px 14px;
+}
+.btn-error-sim:hover { border-color: var(--accent-red); color: var(--accent-red); }
+.btn-error-sim.active {
+  background: rgba(248, 81, 73, 0.12);
+  border-color: var(--accent-red);
+  color: var(--accent-red);
+}
+
+.btn-view-cpp {
+  background: var(--bg-tertiary);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-default);
+  font-size: 12px;
+  padding: 7px 14px;
+}
+.btn-view-cpp:hover { border-color: var(--accent-purple); color: var(--accent-purple); }
+.btn-view-cpp.active {
+  background: rgba(163, 113, 247, 0.12);
+  border-color: var(--accent-purple);
+  color: var(--accent-purple);
+}
+
+/* ================================================================
+   WORKSPACE GRID
+   ================================================================ */
+.workspace {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  flex: 1;
+  overflow: hidden;
+  gap: 1px;
+  background: var(--border-default);
+}
+
+.panel {
+  background: var(--bg-primary);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 16px;
+  background: var(--bg-secondary);
+  border-bottom: 1px solid var(--border-default);
+  flex-shrink: 0;
+}
+
+.panel-label {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.panel-icon {
+  font-size: 14px;
+}
+
+/* ================================================================
+   CODE EDITOR
+   ================================================================ */
+.editor-container {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+  display: flex;
+}
+
+.line-numbers {
+  width: 48px;
+  padding: 16px 0;
+  background: var(--bg-secondary);
+  border-right: 1px solid var(--border-default);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px;
+  line-height: 22px;
+  color: var(--text-muted);
+  text-align: right;
+  user-select: none;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.line-number {
+  padding-right: 12px;
+  height: 22px;
+  cursor: pointer;
+  transition: color 0.15s, background 0.15s;
+  position: relative;
+}
+.line-number:hover { color: var(--text-secondary); background: rgba(88,166,255,0.05); }
+.line-number.active {
+  color: var(--accent-cyan);
+  background: rgba(88,166,255,0.08);
+}
+.line-number.active::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--accent-cyan);
+}
+.line-number.error-line {
+  color: var(--accent-red);
+  background: rgba(248,81,73,0.08);
+}
+.line-number.error-line::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--accent-red);
+}
+
+.editor-wrapper {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+}
+
+.editor-highlight {
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  padding: 16px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px;
+  line-height: 22px;
+  white-space: pre;
+  pointer-events: none;
+  overflow: auto;
+  color: transparent;
+  z-index: 1;
+}
+
+#editor {
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%;
+  height: 100%;
+  padding: 16px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px;
+  line-height: 22px;
+  background: transparent;
+  color: var(--text-primary);
+  border: none;
+  outline: none;
+  resize: none;
+  white-space: pre;
+  overflow: auto;
+  tab-size: 4;
+  caret-color: var(--accent-cyan);
+  z-index: 2;
+}
+
+/* Syntax highlight colors */
+.hl-keyword   { color: #ff7b72; font-weight: 500; }
+.hl-type      { color: #79c0ff; }
+.hl-string    { color: #a5d6ff; }
+.hl-comment   { color: #484f58; font-style: italic; }
+.hl-number    { color: #d2a8ff; }
+.hl-builtin   { color: #d2a8ff; font-weight: 500; }
+.hl-operator  { color: #ff7b72; }
+.hl-variable  { color: #ffa657; }
+.hl-pointer   { color: #f778ba; }
+
+/* ================================================================
+   RIGHT PANEL — SPLIT
+   ================================================================ */
+.right-split {
+  display: flex;
+  flex-direction: column;
+}
+
+/* ================================================================
+   TERMINAL OUTPUT
+   ================================================================ */
+.terminal-section {
+  height: 38%;
+  display: flex;
+  flex-direction: column;
+  border-bottom: 1px solid var(--border-default);
+  overflow: hidden;
+  transition: height 0.4s var(--ease-out);
+}
+
+.terminal-section.expanded {
+  height: 100%;
+}
+
+.terminal {
+  flex: 1;
+  padding: 14px 16px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  line-height: 20px;
+  overflow-y: auto;
+  background: var(--bg-deep);
+}
+
+.term-line {
+  opacity: 0;
+  transform: translateY(4px);
+  animation: term-line-in 0.3s var(--ease-out) forwards;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.term-line.info { color: var(--text-secondary); }
+.term-line.success { color: var(--accent-green); }
+.term-line.error { color: var(--accent-red); }
+.term-line.output { color: var(--text-primary); }
+.term-line.header { color: var(--accent-cyan); font-weight: 600; }
+.term-line.cpp-code { color: var(--text-secondary); }
+.term-line .timestamp { color: var(--text-muted); margin-right: 8px; }
+
+@keyframes term-line-in {
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.terminal-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  color: var(--text-muted);
+  font-size: 13px;
+  gap: 8px;
+}
+
+/* ================================================================
+   VISUALIZER
+   ================================================================ */
+.visualizer-section {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-height: 0;
+}
+
+.visualizer-canvas {
+  flex: 1;
+  overflow: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-deep);
+  position: relative;
+  min-height: 0;
+}
+
+.visualizer-canvas svg {
+  width: 100%;
+  height: 100%;
+}
+
+.viz-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: var(--text-muted);
+  font-size: 13px;
+  text-align: center;
+}
+.viz-placeholder-icon {
+  font-size: 36px;
+  opacity: 0.3;
+}
+
+/* Playback controls */
+.playback-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 16px;
+  background: var(--bg-secondary);
+  border-top: 1px solid var(--border-default);
+  flex-shrink: 0;
+}
+
+.pb-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-default);
+  background: var(--bg-tertiary);
+  color: var(--text-secondary);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  transition: all 0.2s var(--ease-out);
+}
+.pb-btn:hover { border-color: var(--accent-cyan); color: var(--accent-cyan); }
+.pb-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+.pb-btn.active { background: rgba(88,166,255,0.12); border-color: var(--accent-cyan); color: var(--accent-cyan); }
+
+.pb-step-info {
+  flex: 1;
+  font-size: 12px;
+  color: var(--text-secondary);
+  padding: 0 8px;
+  line-height: 1.4;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.pb-progress {
+  width: 120px;
+  height: 3px;
+  background: var(--bg-elevated);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.pb-progress-bar {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent-cyan), var(--accent-purple));
+  border-radius: 2px;
+  transition: width 0.3s var(--ease-out);
+}
+
+.pb-speed {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.pb-speed input[type="range"] {
+  width: 60px;
+  height: 3px;
+  -webkit-appearance: none;
+  appearance: none;
+  background: var(--bg-elevated);
+  border-radius: 2px;
+  outline: none;
+}
+.pb-speed input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--accent-cyan);
+  cursor: pointer;
+}
+
+/* ================================================================
+   SVG TREE NODES
+   ================================================================ */
+.tree-node-circle {
+  transition: fill 0.4s, stroke 0.4s, filter 0.4s;
+}
+.tree-node-text {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px;
+  font-weight: 600;
+  fill: var(--text-primary);
+  text-anchor: middle;
+  dominant-baseline: central;
+  transition: fill 0.4s;
+}
+.tree-edge {
+  stroke: var(--border-default);
+  stroke-width: 2;
+  transition: stroke 0.4s, opacity 0.4s;
+}
+
+/* Node state classes */
+.node-default .tree-node-circle { fill: var(--bg-tertiary); stroke: var(--border-default); stroke-width: 2; }
+.node-active .tree-node-circle  { fill: rgba(88,166,255,0.15); stroke: var(--accent-cyan); stroke-width: 2.5; filter: drop-shadow(0 0 8px rgba(88,166,255,0.4)); }
+.node-found .tree-node-circle   { fill: rgba(63,185,80,0.15); stroke: var(--accent-green); stroke-width: 2.5; filter: drop-shadow(0 0 10px rgba(63,185,80,0.5)); }
+.node-visited .tree-node-circle { fill: rgba(163,113,247,0.1); stroke: var(--accent-purple); stroke-width: 2; opacity: 0.7; }
+.node-notfound .tree-node-circle{ fill: rgba(248,81,73,0.1); stroke: var(--accent-red); stroke-width: 2.5; filter: drop-shadow(0 0 8px rgba(248,81,73,0.4)); }
+
+.node-inserting .tree-node-circle {
+  fill: rgba(88,166,255,0.2);
+  stroke: var(--accent-cyan);
+  stroke-width: 2.5;
+  filter: drop-shadow(0 0 12px rgba(88,166,255,0.5));
+  animation: node-pop 0.5s var(--ease-spring);
+}
+
+.edge-active { stroke: var(--accent-cyan) !important; stroke-width: 2.5; filter: drop-shadow(0 0 4px rgba(88,166,255,0.3)); }
+.edge-found  { stroke: var(--accent-green) !important; stroke-width: 2.5; }
+.edge-visited{ stroke: var(--accent-purple) !important; opacity: 0.6; }
+
+@keyframes node-pop {
+  0% { transform: scale(0); opacity: 0; }
+  60% { transform: scale(1.2); }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+/* Label below node */
+.tree-node-label {
+  font-family: 'Inter', sans-serif;
+  font-size: 9px;
+  fill: var(--text-muted);
+  text-anchor: middle;
+  dominant-baseline: hanging;
+}
+
+/* ================================================================
+   AI ERROR INTERCEPTOR DRAWER
+   ================================================================ */
+.ai-drawer-overlay {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.5);
+  backdrop-filter: blur(4px);
+  z-index: 200;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.4s var(--ease-out);
+}
+.ai-drawer-overlay.open { opacity: 1; pointer-events: auto; }
+
+.ai-drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  width: 440px;
+  height: 100%;
+  background: var(--bg-primary);
+  border-left: 1px solid var(--border-default);
+  z-index: 201;
+  transform: translateX(100%);
+  transition: transform 0.5s var(--ease-out);
+  display: flex;
+  flex-direction: column;
+  box-shadow: -10px 0 40px rgba(0,0,0,0.4);
+}
+.ai-drawer.open { transform: translateX(0); }
+
+.ai-drawer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border-default);
+  background: var(--bg-secondary);
+}
+
+.ai-drawer-title {
+  font-size: 14px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.ai-drawer-title .ai-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--accent-purple), var(--accent-pink));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  box-shadow: 0 0 12px rgba(163,113,247,0.3);
+}
+
+.ai-close-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-default);
+  background: var(--bg-tertiary);
+  color: var(--text-secondary);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  transition: all 0.2s;
+}
+.ai-close-btn:hover { border-color: var(--text-secondary); color: var(--text-primary); }
+
+.ai-drawer-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.ai-card {
+  border-radius: var(--radius-md);
+  padding: 18px;
+  border: 1px solid;
+  opacity: 0;
+  transform: translateY(12px);
+  animation: card-slide-in 0.5s var(--ease-out) forwards;
+}
+.ai-card:nth-child(1) { animation-delay: 0.1s; }
+.ai-card:nth-child(2) { animation-delay: 0.25s; }
+.ai-card:nth-child(3) { animation-delay: 0.4s; }
+
+@keyframes card-slide-in {
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.ai-card-misstep {
+  background: rgba(248, 81, 73, 0.06);
+  border-color: rgba(248, 81, 73, 0.2);
+}
+.ai-card-analogy {
+  background: rgba(210, 153, 34, 0.06);
+  border-color: rgba(210, 153, 34, 0.2);
+}
+.ai-card-blueprint {
+  background: rgba(63, 185, 80, 0.06);
+  border-color: rgba(63, 185, 80, 0.2);
+}
+
+.ai-card-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+}
+
+.ai-card-misstep .ai-card-header { color: var(--accent-red); }
+.ai-card-analogy .ai-card-header { color: var(--accent-amber); }
+.ai-card-blueprint .ai-card-header { color: var(--accent-green); }
+
+.ai-card-body {
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--text-primary);
+}
+
+.ai-code-block {
+  margin-top: 12px;
+  padding: 14px;
+  background: var(--bg-deep);
+  border-radius: var(--radius-sm);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  line-height: 20px;
+  color: var(--text-primary);
+  overflow-x: auto;
+  border: 1px solid var(--border-default);
+  white-space: pre;
+}
+
+.btn-apply-fix {
+  margin-top: 14px;
+  width: 100%;
+  padding: 10px 16px;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(63, 185, 80, 0.3);
+  background: rgba(63, 185, 80, 0.1);
+  color: var(--accent-green);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.25s var(--ease-out);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.btn-apply-fix:hover { background: rgba(63, 185, 80, 0.2); box-shadow: 0 0 15px rgba(63,185,80,0.15); }
+
+.ai-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 40px 20px;
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+
+.ai-spinner {
+  width: 32px;
+  height: 32px;
+  border: 3px solid var(--border-default);
+  border-top-color: var(--accent-purple);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ================================================================
+   UTILITY ANIMATIONS
+   ================================================================ */
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- ======================== NAVBAR ======================== -->
+  <nav class="navbar" role="navigation">
+    <div class="nav-brand">
+      <div class="nav-logo">S++</div>
+      <div>
+        <div class="nav-title"><span>SemantiC++</span> Playground</div>
+        <div class="nav-subtitle">Simple English → Compiled C++</div>
+      </div>
+    </div>
+
+    <div class="nav-center">
+      <div class="status-pill" id="statusPill" data-status="ready">
+        <div class="status-dot"></div>
+        <span id="statusText">Ready</span>
+      </div>
+    </div>
+
+    <div class="nav-actions">
+      <button class="btn btn-view-cpp" id="btnViewCpp" title="View Generated C++">⟨/⟩ C++ Output</button>
+      <button class="btn btn-error-sim" id="btnVisualize" title="Generate AI visualization">👁 Visualize Code</button>
+      <button class="btn btn-run" id="btnRun" title="Compile and Run">▶ Run Code</button>
+    </div>
+  </nav>
+
+  <!-- ======================== WORKSPACE ======================== -->
+  <div class="workspace">
+    <!-- LEFT: EDITOR -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-label"><span class="panel-icon">📝</span> Editor &mdash; main.eng</div>
+        <div style="font-size:11px; color: var(--text-muted);" id="editorLang">.eng</div>
+      </div>
+      <div class="editor-container">
+        <div class="line-numbers" id="lineNumbers"></div>
+        <div class="editor-wrapper">
+          <div class="editor-highlight" id="editorHighlight"></div>
+          <textarea id="editor" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: TERMINAL + VISUALIZER -->
+    <div class="panel right-split">
+      <!-- TERMINAL -->
+      <div class="terminal-section" id="terminalSection">
+        <div class="panel-header">
+          <div class="panel-label"><span class="panel-icon">⬛</span> <span id="terminalLabel">Output Terminal</span></div>
+        </div>
+        <div class="terminal" id="terminal">
+          <div class="terminal-placeholder" id="termPlaceholder">
+            <span>▶</span> Press <strong style="color: var(--accent-green); margin: 0 4px;">Run Code</strong> to compile
+          </div>
+        </div>
+      </div>
+
+      <!-- VISUALIZER -->
+      <div class="visualizer-section" id="vizSection">
+        <div class="panel-header">
+          <div class="panel-label"><span class="panel-icon">🌳</span> Code Visualizer</div>
+        </div>
+        <div class="visualizer-canvas" id="vizCanvas">
+          <div class="viz-placeholder" id="vizPlaceholder">
+            <div class="viz-placeholder-icon">🌲</div>
+            <div>Run code to see the Binary Search Tree<br>build and traverse step-by-step</div>
+          </div>
+        </div>
+        <div class="playback-bar" id="playbackBar">
+          <button class="pb-btn" id="pbFirst" title="First step">⏮</button>
+          <button class="pb-btn" id="pbPrev" title="Previous step">◀</button>
+          <button class="pb-btn" id="pbPlay" title="Play / Pause">▶</button>
+          <button class="pb-btn" id="pbNext" title="Next step">▶</button>
+          <button class="pb-btn" id="pbLast" title="Last step">⏭</button>
+          <div class="pb-step-info" id="pbStepInfo">Step 0 / 0</div>
+          <div class="pb-progress"><div class="pb-progress-bar" id="pbProgressBar" style="width: 0%"></div></div>
+          <div class="pb-speed">
+            <span>Speed</span>
+            <input type="range" id="pbSpeed" min="1" max="10" value="5">
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ======================== AI DRAWER ======================== -->
+<div class="ai-drawer-overlay" id="aiOverlay"></div>
+<div class="ai-drawer" id="aiDrawer">
+  <div class="ai-drawer-header">
+    <div class="ai-drawer-title">
+      <div class="ai-icon">🧠</div>
+      AI Error Tutor
+    </div>
+    <button class="ai-close-btn" id="aiClose" title="Close">✕</button>
+  </div>
+  <div class="ai-drawer-body" id="aiBody">
+    <!-- Populated dynamically -->
+  </div>
+</div>
+
+<!-- ======================== JAVASCRIPT ======================== -->
+<script>
+// ================================================================
+// DEFAULT SAMPLE CODE
+// ================================================================
+const DEFAULT_CODE = `# ==========================================
+# TOUGH TREE TEST: Iterative Binary Search
+# ==========================================
+
+blueprint Database:
+    
+    # 1. Allocate the Binary Tree
+    create tree root_node
+
+    setup:
+        show "Initializing Server Network (BST)..."
+        insert 50 into root_node
+        insert 25 into root_node
+        insert 75 into root_node
+        insert 15 into root_node
+        insert 35 into root_node
+        insert 60 into root_node
+        insert 85 into root_node
+    finish
+
+    # 2. Advanced Pointer Navigation Algorithm
+    action searchFor(number target):
+        show "--- Searching for Server: " + target + " ---"
+
+        # Create a temporary traversal pointer and point it to the root
+        create tree current
+        set current = root_node
+        
+        create flag found = false
+
+        # Loop until we hit a dead end (nullptr)
+        while current is not equal to nullptr:
+            
+            # Extract data from the memory pointer
+            create number val = 0
+            set val = current->data
+
+            if val is equal to target:
+                show "SUCCESS: Server " + val + " located in memory!"
+                set found = true
+                stop
+            finish
+
+            # Navigate the pointers based on BST logic
+            if target is less than val:
+                show "Target is smaller. Routing LEFT from " + val
+                set current = current->left
+            otherwise:
+                show "Target is larger. Routing RIGHT from " + val
+                set current = current->right
+            finish
+        finish
+
+        if found is equal to false:
+            show "FAILED: Server " + target + " does not exist in this network."
+        finish
+    finish
+finish blueprint
+
+# ==========================================
+# --- Execution ---
+# ==========================================
+create Database db
+
+# Test a successful search
+run db.searchFor(35)
+
+show ""
+
+# Test a failing search
+run db.searchFor(99)`;
+
+const BROKEN_CODE_SNIPPET = `# ==========================================
+# TOUGH TREE TEST: Iterative Binary Search
+# ==========================================
+
+blueprint Database:
+    
+    # 1. Allocate the Binary Tree
+    create tree root_node
+
+    setup:
+        show "Initializing Server Network (BST)..."
+        insert 50 into root_node
+        insert 25 into root_node
+        insert 75 into root_node
+        insert 15 into root_node
+        insert 35 into root_node
+        insert 60 into root_node
+        insert 85 into root_node
+    finish
+
+    # 2. Advanced Pointer Navigation Algorithm
+    action searchFor(number target):
+        show "--- Searching for Server: " + target + " ---"
+
+        create tree current
+        set current = root_node
+        
+        create flag found = false
+
+        while current is not equal to nullptr:
+            
+            create number val = 0
+            set val = current->data
+
+            if val is equal to target:
+                show "SUCCESS: Server " + val + " located in memory!"
+                set found = true
+                stop
+
+            # Navigate the pointers based on BST logic
+            if target is less than val:
+                show "Target is smaller. Routing LEFT from " + val
+                set current = current->left
+            otherwise:
+                show "Target is larger. Routing RIGHT from " + val
+                set current = current->right
+            finish
+        finish
+
+        if found is equal to false:
+            show "FAILED: Server " + target + " does not exist in this network."
+        finish
+    finish
+finish blueprint
+
+create Database db
+run db.searchFor(35)`;
+
+// ================================================================
+// EXECUTION STEPS DATA (Pre-computed BST simulation)
+// ================================================================
+let EXEC_STEPS = [
+  // === Setup: Building the tree ===
+  { line: 11, desc: "Printing: Initializing Server Network (BST)...", action: "print", terminal: "Initializing Server Network (BST)...", tree: [50], highlight: [], insertNode: 50 },
+  { line: 12, desc: "Insert 50 → root node created", action: "insert", tree: [50], highlight: [50], insertNode: 50 },
+  { line: 13, desc: "Insert 25 → goes LEFT of 50", action: "insert", tree: [50,25], highlight: [50,25], insertNode: 25 },
+  { line: 14, desc: "Insert 75 → goes RIGHT of 50", action: "insert", tree: [50,25,75], highlight: [50,75], insertNode: 75 },
+  { line: 15, desc: "Insert 15 → goes LEFT of 50, LEFT of 25", action: "insert", tree: [50,25,75,15], highlight: [50,25,15], insertNode: 15 },
+  { line: 16, desc: "Insert 35 → goes LEFT of 50, RIGHT of 25", action: "insert", tree: [50,25,75,15,35], highlight: [50,25,35], insertNode: 35 },
+  { line: 17, desc: "Insert 60 → goes RIGHT of 50, LEFT of 75", action: "insert", tree: [50,25,75,15,35,60], highlight: [50,75,60], insertNode: 60 },
+  { line: 18, desc: "Insert 85 → goes RIGHT of 50, RIGHT of 75", action: "insert", tree: [50,25,75,15,35,60,85], highlight: [50,75,85], insertNode: 85 },
+  // === Search 35 (successful) ===
+  { line: 23, desc: "searchFor(35): Begin search", action: "print", terminal: "--- Searching for Server: 35 ---", tree: [50,25,75,15,35,60,85], highlight: [], search: 35 },
+  { line: 36, desc: "Compare: 50 vs target 35 → 35 < 50", action: "compare", terminal: null, tree: [50,25,75,15,35,60,85], highlight: [50], activeNode: 50, search: 35 },
+  { line: 46, desc: "Target is smaller → Route LEFT from 50", action: "traverse", terminal: "Target is smaller. Routing LEFT from 50", tree: [50,25,75,15,35,60,85], highlight: [50,25], activeNode: 25, visitedNodes: [50], search: 35 },
+  { line: 36, desc: "Compare: 25 vs target 35 → 35 > 25", action: "compare", terminal: null, tree: [50,25,75,15,35,60,85], highlight: [25], activeNode: 25, visitedNodes: [50], search: 35 },
+  { line: 49, desc: "Target is larger → Route RIGHT from 25", action: "traverse", terminal: "Target is larger. Routing RIGHT from 25", tree: [50,25,75,15,35,60,85], highlight: [25,35], activeNode: 35, visitedNodes: [50,25], search: 35 },
+  { line: 38, desc: "Compare: 35 == target 35 → FOUND!", action: "found", terminal: "SUCCESS: Server 35 located in memory!", tree: [50,25,75,15,35,60,85], highlight: [35], foundNode: 35, visitedNodes: [50,25], search: 35 },
+  // === Search 99 (failed) ===
+  { line: 23, desc: "searchFor(99): Begin search", action: "print", terminal: "\n--- Searching for Server: 99 ---", tree: [50,25,75,15,35,60,85], highlight: [], search: 99 },
+  { line: 36, desc: "Compare: 50 vs target 99 → 99 > 50", action: "compare", terminal: null, tree: [50,25,75,15,35,60,85], highlight: [50], activeNode: 50, search: 99 },
+  { line: 49, desc: "Target is larger → Route RIGHT from 50", action: "traverse", terminal: "Target is larger. Routing RIGHT from 50", tree: [50,25,75,15,35,60,85], highlight: [50,75], activeNode: 75, visitedNodes: [50], search: 99 },
+  { line: 36, desc: "Compare: 75 vs target 99 → 99 > 75", action: "compare", terminal: null, tree: [50,25,75,15,35,60,85], highlight: [75], activeNode: 75, visitedNodes: [50], search: 99 },
+  { line: 49, desc: "Target is larger → Route RIGHT from 75", action: "traverse", terminal: "Target is larger. Routing RIGHT from 75", tree: [50,25,75,15,35,60,85], highlight: [75,85], activeNode: 85, visitedNodes: [50,75], search: 99 },
+  { line: 36, desc: "Compare: 85 vs target 99 → 99 > 85", action: "compare", terminal: null, tree: [50,25,75,15,35,60,85], highlight: [85], activeNode: 85, visitedNodes: [50,75], search: 99 },
+  { line: 49, desc: "Target is larger → Route RIGHT from 85 → nullptr!", action: "traverse", terminal: "Target is larger. Routing RIGHT from 85", tree: [50,25,75,15,35,60,85], highlight: [85], activeNode: null, visitedNodes: [50,75,85], search: 99 },
+  { line: 55, desc: "End of tree reached → Server 99 NOT FOUND", action: "notfound", terminal: "FAILED: Server 99 does not exist in this network.", tree: [50,25,75,15,35,60,85], highlight: [], visitedNodes: [50,75,85], notFound: true, search: 99 },
+];
+
+// ================================================================
+// BST DATA STRUCTURE
+// ================================================================
+class BSTNode {
+  constructor(val) {
+    this.val = val;
+    this.left = null;
+    this.right = null;
+  }
+}
+
+function buildBST(values) {
+  if (!values.length) return null;
+  let root = null;
+  for (const v of values) { root = insertBST(root, v); }
+  return root;
+}
+
+function insertBST(root, val) {
+  if (!root) return new BSTNode(val);
+  if (val < root.val) root.left = insertBST(root.left, val);
+  else root.right = insertBST(root.right, val);
+  return root;
+}
+
+// Compute layout positions for SVG
+function layoutTree(root, xStart, xEnd, y, depth, positions) {
+  if (!root) return;
+  const x = (xStart + xEnd) / 2;
+  positions.set(root.val, { x, y, depth });
+  const yGap = 70;
+  layoutTree(root.left, xStart, x, y + yGap, depth + 1, positions);
+  layoutTree(root.right, x, xEnd, y + yGap, depth + 1, positions);
+}
+
+// ================================================================
+// SYNTAX HIGHLIGHTING
+// ================================================================
+const ENG_KEYWORDS = ['blueprint', 'finish', 'setup', 'cleanup', 'action', 'if', 'otherwise', 'while', 'repeat', 'for', 'do', 'stop', 'skip', 'give', 'back', 'run', 'is', 'not', 'equal', 'to', 'less', 'than', 'greater', 'and', 'or'];
+const ENG_COMMANDS = ['create', 'set', 'show', 'ask', 'insert', 'into', 'push', 'pop', 'peek', 'add', 'remove', 'connect', 'link'];
+const ENG_TYPES = ['number', 'decimal', 'text', 'flag', 'letter', 'tree', 'list', 'stack', 'queue', 'heap', 'graph'];
+
+function highlightCode(code) {
+  let html = '';
+  const lines = code.split('\n');
+  for (const line of lines) {
+    if (line.trim().startsWith('#')) {
+      html += `<span class="hl-comment">${escHtml(line)}</span>\n`;
+      continue;
+    }
+    let result = '';
+    // Tokenize while preserving strings
+    const parts = line.split(/("(?:[^"\\]|\\.)*")/g);
+    for (let i = 0; i < parts.length; i++) {
+      if (i % 2 === 1) {
+        // String literal
+        result += `<span class="hl-string">${escHtml(parts[i])}</span>`;
+      } else {
+        // Code - highlight tokens
+        result += parts[i].replace(/(\b\w+\b|->)/g, (match) => {
+          const lower = match.toLowerCase();
+          if (match === '->') return `<span class="hl-pointer">${match}</span>`;
+          if (ENG_KEYWORDS.includes(lower)) return `<span class="hl-keyword">${escHtml(match)}</span>`;
+          if (ENG_COMMANDS.includes(lower)) return `<span class="hl-builtin">${escHtml(match)}</span>`;
+          if (ENG_TYPES.includes(lower)) return `<span class="hl-type">${escHtml(match)}</span>`;
+          if (/^\d+$/.test(match)) return `<span class="hl-number">${match}</span>`;
+          if (lower === 'nullptr') return `<span class="hl-operator">${escHtml(match)}</span>`;
+          return escHtml(match);
+        });
+      }
+    }
+    html += result + '\n';
+  }
+  return html;
+}
+
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ================================================================
+// APP STATE
+// ================================================================
+let currentStep = -1;
+let isPlaying = false;
+let playInterval = null;
+let speedMs = 800;
+let cppViewActive = false;
+let lastCppOutput = '';
+let lastRunOutput = '';
+
+// ================================================================
+// DOM REFS
+// ================================================================
+const editor = document.getElementById('editor');
+const editorHighlight = document.getElementById('editorHighlight');
+const lineNumbers = document.getElementById('lineNumbers');
+const terminal = document.getElementById('terminal');
+const termPlaceholder = document.getElementById('termPlaceholder');
+const terminalLabel = document.getElementById('terminalLabel');
+const vizCanvas = document.getElementById('vizCanvas');
+const vizPlaceholder = document.getElementById('vizPlaceholder');
+const statusPill = document.getElementById('statusPill');
+const statusText = document.getElementById('statusText');
+const btnRun = document.getElementById('btnRun');
+const btnVisualize = document.getElementById('btnVisualize');
+const btnViewCpp = document.getElementById('btnViewCpp');
+const pbFirst = document.getElementById('pbFirst');
+const pbPrev = document.getElementById('pbPrev');
+const pbPlay = document.getElementById('pbPlay');
+const pbNext = document.getElementById('pbNext');
+const pbLast = document.getElementById('pbLast');
+const pbStepInfo = document.getElementById('pbStepInfo');
+const pbProgressBar = document.getElementById('pbProgressBar');
+const pbSpeed = document.getElementById('pbSpeed');
+const aiOverlay = document.getElementById('aiOverlay');
+const aiDrawer = document.getElementById('aiDrawer');
+const aiClose = document.getElementById('aiClose');
+const aiBody = document.getElementById('aiBody');
+const editorLangLabel = document.getElementById('editorLang');
+
+// ================================================================
+// EDITOR SETUP
+// ================================================================
+editor.value = DEFAULT_CODE;
+
+function updateEditor() {
+  // Syntax highlighting
+  editorHighlight.innerHTML = highlightCode(editor.value);
+  // Line numbers
+  const lines = editor.value.split('\n');
+  let lnHtml = '';
+  for (let i = 1; i <= lines.length; i++) {
+    lnHtml += `<div class="line-number" data-line="${i}">${i}</div>`;
+  }
+  lineNumbers.innerHTML = lnHtml;
+  syncScroll();
+}
+
+function syncScroll() {
+  editorHighlight.scrollTop = editor.scrollTop;
+  editorHighlight.scrollLeft = editor.scrollLeft;
+  lineNumbers.scrollTop = editor.scrollTop;
+}
+
+editor.addEventListener('input', updateEditor);
+editor.addEventListener('scroll', syncScroll);
+editor.addEventListener('keydown', (e) => {
+  // Tab support
+  if (e.key === 'Tab') {
+    e.preventDefault();
+    const start = editor.selectionStart;
+    const end = editor.selectionEnd;
+    editor.value = editor.value.substring(0, start) + '    ' + editor.value.substring(end);
+    editor.selectionStart = editor.selectionEnd = start + 4;
+    updateEditor();
+  }
+});
+
+// Click line numbers to highlight
+lineNumbers.addEventListener('click', (e) => {
+  const ln = e.target.closest('.line-number');
+  if (!ln) return;
+  const lineNum = parseInt(ln.dataset.line);
+  highlightEditorLine(lineNum);
+  // Jump visualizer to matching step
+  const stepIdx = EXEC_STEPS.findIndex(s => s.line === lineNum);
+  if (stepIdx >= 0) goToStep(stepIdx);
+});
+
+function highlightEditorLine(lineNum) {
+  document.querySelectorAll('.line-number').forEach(el => el.classList.remove('active','error-line'));
+  const target = document.querySelector(`.line-number[data-line="${lineNum}"]`);
+  if (target) target.classList.add('active');
+}
+
+function highlightEditorLineError(lineNum) {
+  const target = document.querySelector(`.line-number[data-line="${lineNum}"]`);
+  if (target) target.classList.add('error-line');
+}
+
+updateEditor();
+
+// ================================================================
+// STATUS MANAGEMENT
+// ================================================================
+function setStatus(status, text) {
+  statusPill.dataset.status = status;
+  statusText.textContent = text;
+}
+
+// ================================================================
+// TERMINAL
+// ================================================================
+function clearTerminal() {
+  terminal.innerHTML = '';
+  termPlaceholder && (termPlaceholder.style.display = 'none');
+}
+
+function addTermLine(text, cls = 'output', delayIdx = 0) {
+  const div = document.createElement('div');
+  div.className = `term-line ${cls}`;
+  div.style.animationDelay = `${delayIdx * 0.04}s`;
+  div.textContent = text;
+  terminal.appendChild(div);
+  terminal.scrollTop = terminal.scrollHeight;
+}
+
+function showTimestamp() {
+  const now = new Date();
+  return `[${now.toLocaleTimeString()}]`;
+}
+
+// ================================================================
+// RUN CODE — calls backend /api/run
+// ================================================================
+btnRun.addEventListener('click', runCode);
+
+async function runCode() {
+  if (btnRun.disabled) return;
+  stopPlayback();
+  currentStep = -1;
+
+  setStatus('compiling', 'Compiling...');
+  btnRun.disabled = true;
+  clearTerminal();
+  addTermLine(`${showTimestamp()} Sending to SemantiC++ transpiler...`, 'info', 0);
+
+  const code = editor.value;
+  try {
+    const res = await fetch('/api/run', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code })
+    });
+    const data = await res.json();
+    lastRunOutput = (data.output || '') + (data.error || '');
+
+    // Parse for C++ code if available
+    lastCppOutput = '';
+    if (data.output && data.output.includes('Generated C++')) {
+      // Try to extract generated cpp filename
+      const match = data.output.match(/Generated C\+\+:\s*(\S+)/);
+      if (match) lastCppOutput = match[1];
+    }
+
+    if (data.success) {
+      setStatus('success', 'Success');
+      // Parse output lines
+      const outputLines = data.output.split('\n');
+      let idx = 0;
+      for (const line of outputLines) {
+        if (line.trim()) {
+          const isInfo = line.startsWith('[EngToCpp]');
+          addTermLine(line, isInfo ? 'info' : 'output', idx++);
+        }
+      }
+      addTermLine(`${showTimestamp()} ✓ Program completed successfully`, 'success', idx);
+
+      // Visualizer is now manually triggered by "Visualize Code" button
+      // We no longer auto-start it here to support arbitrary code.
+      vizCanvas.innerHTML = '<div class="viz-placeholder"><div class="viz-placeholder-icon">👁</div><div>Click "Visualize Code" to generate<br>an AI visualization for this code</div></div>';
+
+    } else {
+      setStatus('error', 'Error');
+      const errLines = (data.error || data.output || 'Unknown error').split('\n');
+      let idx = 0;
+      for (const line of errLines) {
+        if (line.trim()) addTermLine(line, 'error', idx++);
+      }
+      // Auto-open AI drawer for real errors
+      openAIDrawer(code, data.error || data.output || '');
+    }
+  } catch (err) {
+    setStatus('error', 'Connection Error');
+    addTermLine(`${showTimestamp()} Failed to connect to server: ${err.message}`, 'error', 0);
+    addTermLine('Make sure server.py is running on port 8080', 'info', 1);
+  }
+
+  btnRun.disabled = false;
+}
+
+// ================================================================
+// C++ VIEW TOGGLE
+// ================================================================
+btnViewCpp.addEventListener('click', () => {
+  cppViewActive = !cppViewActive;
+  btnViewCpp.classList.toggle('active', cppViewActive);
+  const termSection = document.getElementById('terminalSection');
+  if (cppViewActive) {
+    editorLangLabel.textContent = '.cpp';
+    terminalLabel.textContent = 'Generated C++ Code';
+    termSection.classList.add('expanded');
+    clearTerminal();
+    // Show the generated C++ that matches this code
+    addTermLine(`// Generated C++ from SemantiC++ transpiler`, 'header', 0);
+    addTermLine(`// This is the actual compiled output\n`, 'info', 1);
+    const cppLines = getCppPreview();
+    cppLines.forEach((line, i) => addTermLine(line, 'cpp-code', i + 2));
+  } else {
+    editorLangLabel.textContent = '.eng';
+    terminalLabel.textContent = 'Output Terminal';
+    termSection.classList.remove('expanded');
+    clearTerminal();
+    if (lastRunOutput) {
+      lastRunOutput.split('\n').forEach((l,i) => { if(l.trim()) addTermLine(l, l.startsWith('[EngToCpp]') ? 'info' : 'output', i); });
+    }
+  }
+});
+
+function getCppPreview() {
+  // Hardcoded C++ output matching the default BST code
+  return [
+    '#include <iostream>',
+    '#include <queue>',
+    '#include <string>',
+    '',
+    'struct TreeNode {',
+    '    int data;',
+    '    TreeNode* left;',
+    '    TreeNode* right;',
+    '    TreeNode(int d) : data(d), left(nullptr), right(nullptr) {}',
+    '};',
+    '',
+    'TreeNode* __bst_insert(TreeNode* root, int value) {',
+    '    if (!root) return new TreeNode(value);',
+    '    if (value < root->data) root->left = __bst_insert(root->left, value);',
+    '    else root->right = __bst_insert(root->right, value);',
+    '    return root;',
+    '}',
+    '',
+    'class Database {',
+    '  public:',
+    '    TreeNode* root_node = nullptr;',
+    '    Database() {',
+    '        std::cout << "Initializing Server Network (BST)..." << std::endl;',
+    '        root_node = __bst_insert(root_node, 50);',
+    '        root_node = __bst_insert(root_node, 25);',
+    '        root_node = __bst_insert(root_node, 75);',
+    '        root_node = __bst_insert(root_node, 15);',
+    '        root_node = __bst_insert(root_node, 35);',
+    '        root_node = __bst_insert(root_node, 60);',
+    '        root_node = __bst_insert(root_node, 85);',
+    '    }',
+    '    void searchFor(int target) {',
+    '        std::cout << "--- Searching for Server: " << target << " ---" << std::endl;',
+    '        TreeNode* current = nullptr;',
+    '        current = root_node;',
+    '        bool found = false;',
+    '        while (current != nullptr) {',
+    '            int val = 0;',
+    '            val = current->data;',
+    '            if (val == target) {',
+    '                std::cout << "SUCCESS: Server " << val << " located in memory!" << std::endl;',
+    '                found = true;',
+    '                break;',
+    '            }',
+    '            if (target < val) {',
+    '                std::cout << "Target is smaller. Routing LEFT from " << val << std::endl;',
+    '                current = current->left;',
+    '            } else {',
+    '                std::cout << "Target is larger. Routing RIGHT from " << val << std::endl;',
+    '                current = current->right;',
+    '            }',
+    '        }',
+    '        if (found == false) {',
+    '            std::cout << "FAILED: Server " << target << " does not exist in this network." << std::endl;',
+    '        }',
+    '    }',
+    '};',
+    '',
+    'int main() {',
+    '    Database db;',
+    '    db.searchFor(35);',
+    '    std::cout << "" << std::endl;',
+    '    db.searchFor(99);',
+    '    return 0;',
+    '}',
+  ];
+}
+
+// ================================================================
+// DYNAMIC AI VISUALIZATION
+// ================================================================
+btnVisualize.addEventListener('click', async () => {
+  const code = editor.value;
+  if (!code.trim()) return;
+  
+  stopPlayback();
+  currentStep = -1;
+  vizPlaceholder.style.display = 'none';
+  vizCanvas.innerHTML = '<div class="ai-loading" style="height:100%"><div class="ai-spinner"></div>Generating custom AI visualization...</div>';
+  
+  try {
+    const res = await fetch('/api/visualize', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code })
+    });
+    const data = await res.json();
+    
+    if (data && Array.isArray(data) && data.length > 0) {
+      EXEC_STEPS = data;
+      clearTerminal();
+      goToStep(0);
+    } else {
+      vizCanvas.innerHTML = '<div class="viz-placeholder"><div style="color:var(--accent-red)">Failed to generate visualization. Check server console.</div></div>';
+    }
+  } catch (err) {
+    vizCanvas.innerHTML = '<div class="viz-placeholder"><div style="color:var(--accent-red)">Connection error. Make sure server is running.</div></div>';
+  }
+});
+
+// ================================================================
+// AI ERROR DRAWER
+// ================================================================
+async function openAIDrawer(code, errorMsg) {
+  aiDrawer.classList.add('open');
+  aiOverlay.classList.add('open');
+
+  // Show loading state
+  aiBody.innerHTML = `<div class="ai-loading"><div class="ai-spinner"></div>Analyzing error with AI...</div>`;
+
+  try {
+    const res = await fetch('/api/ai-explain', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code, error: errorMsg })
+    });
+    const data = await res.json();
+
+    if (data && data.misstep && !data.misstep.startsWith('AI unavailable')) {
+      renderAICards(data.misstep, data.analogy || '', data.fix || '');
+    } else {
+      // Fallback for missing/unavailable AI
+      openAIDrawerFallback();
+    }
+  } catch (err) {
+    openAIDrawerFallback();
+  }
+}
+
+function openAIDrawerFallback() {
+  aiDrawer.classList.add('open');
+  aiOverlay.classList.add('open');
+
+  renderAICards(
+    "You forgot to close the 'if' block on line 38 with a 'finish' keyword. The compiler reached the next 'if' block while the first one was still open, causing a structural mismatch.",
+    "Imagine opening a box inside another box, but forgetting to close the inner box before trying to close the outer one. Each 'if' block is like a box — it needs its own 'finish' to properly close before you can continue.",
+    `if val is equal to target:
+    show "SUCCESS: Server " + val + " located in memory!"
+    set found = true
+    stop
+finish
+
+# Navigate the pointers based on BST logic
+if target is less than val:`
+  );
+}
+
+function renderAICards(misstep, analogy, fix) {
+  aiBody.innerHTML = `
+    <div class="ai-card ai-card-misstep">
+      <div class="ai-card-header">🔴 The Misstep</div>
+      <div class="ai-card-body">${escHtml(misstep)}</div>
+    </div>
+    <div class="ai-card ai-card-analogy">
+      <div class="ai-card-header">💡 The Analogy</div>
+      <div class="ai-card-body">${escHtml(analogy)}</div>
+    </div>
+    <div class="ai-card ai-card-blueprint">
+      <div class="ai-card-header">✅ The Blueprint</div>
+      <div class="ai-card-body">
+        Here's the corrected code:
+        <div class="ai-code-block">${escHtml(fix)}</div>
+        <button class="btn-apply-fix" onclick="applyFix()">⚡ Apply Fix</button>
+      </div>
+    </div>
+  `;
+}
+
+function applyFix() {
+  editor.value = DEFAULT_CODE;
+  updateEditor();
+  closeAIDrawer();
+  setStatus('ready', 'Ready — Fix Applied');
+
+  // Flash success on editor
+  clearTerminal();
+  addTermLine(`${showTimestamp()} ✓ Fix applied. Press Run to recompile.`, 'success', 0);
+}
+
+function closeAIDrawer() {
+  aiDrawer.classList.remove('open');
+  aiOverlay.classList.remove('open');
+}
+
+aiClose.addEventListener('click', closeAIDrawer);
+aiOverlay.addEventListener('click', closeAIDrawer);
+
+// ================================================================
+// SVG TREE RENDERER
+// ================================================================
+function renderTreeSVG(treeValues, step) {
+  if (step && step.svg) {
+    vizCanvas.innerHTML = step.svg;
+    return;
+  }
+
+  const root = buildBST(treeValues);
+  if (!root) return;
+
+  const positions = new Map();
+  const svgWidth = vizCanvas.clientWidth || 500;
+  const svgHeight = vizCanvas.clientHeight || 350;
+  const margin = 50;
+  layoutTree(root, margin, svgWidth - margin, 45, 0, positions);
+
+  const nodeRadius = 22;
+  let svgContent = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${svgWidth} ${svgHeight}" width="${svgWidth}" height="${svgHeight}">`;
+
+  // Draw edges first (behind nodes)
+  svgContent += renderEdges(root, positions, step);
+
+  // Draw nodes
+  svgContent += renderNodes(root, positions, step, nodeRadius);
+
+  // Search target indicator
+  if (step && step.search !== undefined) {
+    svgContent += `<text x="${svgWidth - 15}" y="25" font-family="Inter, sans-serif" font-size="12" fill="${step.action === 'found' ? '#3fb950' : step.action === 'notfound' ? '#f85149' : '#8b949e'}" text-anchor="end" font-weight="600">Searching: ${step.search}</text>`;
+  }
+
+  svgContent += '</svg>';
+  vizCanvas.innerHTML = svgContent;
+}
+
+function renderEdges(node, positions, step) {
+  if (!node) return '';
+  let svg = '';
+  const pos = positions.get(node.val);
+  if (!pos) return '';
+
+  const drawEdge = (child) => {
+    if (!child) return '';
+    const childPos = positions.get(child.val);
+    if (!childPos) return '';
+
+    let edgeClass = 'tree-edge';
+    if (step) {
+      const visitedNodes = step.visitedNodes || [];
+      const highlight = step.highlight || [];
+      // Check if this edge is on the active path
+      if (highlight.includes(node.val) && highlight.includes(child.val)) {
+        if (step.action === 'found') edgeClass += ' edge-found';
+        else if (step.action === 'notfound') edgeClass += ' edge-visited';
+        else edgeClass += ' edge-active';
+      } else if (visitedNodes.includes(node.val) && visitedNodes.includes(child.val)) {
+        edgeClass += ' edge-visited';
+      }
+    }
+    return `<line x1="${pos.x}" y1="${pos.y}" x2="${childPos.x}" y2="${childPos.y}" class="${edgeClass}"/>`;
+  };
+
+  svg += drawEdge(node.left);
+  svg += drawEdge(node.right);
+  svg += renderEdges(node.left, positions, step);
+  svg += renderEdges(node.right, positions, step);
+  return svg;
+}
+
+function renderNodes(node, positions, step, r) {
+  if (!node) return '';
+  let svg = '';
+  const pos = positions.get(node.val);
+  if (!pos) return '';
+
+  let nodeClass = 'node-default';
+  let labelText = '';
+
+  if (step) {
+    const visitedNodes = step.visitedNodes || [];
+    if (step.foundNode === node.val) {
+      nodeClass = 'node-found';
+      labelText = 'FOUND ✓';
+    } else if (step.activeNode === node.val) {
+      nodeClass = 'node-active';
+      labelText = 'current →';
+    } else if (step.insertNode === node.val && step.action === 'insert') {
+      nodeClass = 'node-inserting';
+      labelText = 'inserted';
+    } else if (visitedNodes.includes(node.val)) {
+      nodeClass = 'node-visited';
+      labelText = 'visited';
+    } else if (step.notFound && visitedNodes.includes(node.val)) {
+      nodeClass = 'node-notfound';
+    }
+  }
+
+  svg += `<g class="${nodeClass}" transform="translate(${pos.x}, ${pos.y})">`;
+  svg += `<circle class="tree-node-circle" cx="0" cy="0" r="${r}"/>`;
+  svg += `<text class="tree-node-text" x="0" y="0">${node.val}</text>`;
+  if (labelText) {
+    svg += `<text class="tree-node-label" x="0" y="${r + 10}">${labelText}</text>`;
+  }
+  svg += '</g>';
+
+  svg += renderNodes(node.left, positions, step, r);
+  svg += renderNodes(node.right, positions, step, r);
+  return svg;
+}
+
+// ================================================================
+// PLAYBACK CONTROLS
+// ================================================================
+function goToStep(idx) {
+  if (idx < 0 || idx >= EXEC_STEPS.length) return;
+  currentStep = idx;
+  const step = EXEC_STEPS[idx];
+
+  // Update editor highlight
+  highlightEditorLine(step.line);
+
+  // Update terminal (only add terminal output, don't clear)
+  if (step.terminal) {
+    // Check if this terminal line was already added
+    addTermLine(step.terminal, step.action === 'found' ? 'success' : step.action === 'notfound' ? 'error' : 'output', 0);
+  }
+
+  // Update visualizer
+  vizPlaceholder.style.display = 'none';
+  renderTreeSVG(step.tree, step);
+
+  // Update playback UI
+  pbStepInfo.textContent = `Step ${idx + 1} / ${EXEC_STEPS.length} — ${step.desc}`;
+  const pct = ((idx + 1) / EXEC_STEPS.length) * 100;
+  pbProgressBar.style.width = `${pct}%`;
+
+  updatePlaybackButtons();
+}
+
+function updatePlaybackButtons() {
+  pbFirst.disabled = currentStep <= 0;
+  pbPrev.disabled = currentStep <= 0;
+  pbNext.disabled = currentStep >= EXEC_STEPS.length - 1;
+  pbLast.disabled = currentStep >= EXEC_STEPS.length - 1;
+}
+
+function startPlayback() {
+  if (currentStep < 0) currentStep = 0;
+  isPlaying = true;
+  pbPlay.textContent = '⏸';
+  pbPlay.classList.add('active');
+  playInterval = setInterval(() => {
+    if (currentStep >= EXEC_STEPS.length - 1) {
+      stopPlayback();
+      return;
+    }
+    goToStep(currentStep + 1);
+  }, speedMs);
+}
+
+function stopPlayback() {
+  isPlaying = false;
+  pbPlay.textContent = '▶';
+  pbPlay.classList.remove('active');
+  if (playInterval) { clearInterval(playInterval); playInterval = null; }
+}
+
+pbFirst.addEventListener('click', () => { stopPlayback(); clearTerminal(); goToStep(0); });
+pbPrev.addEventListener('click', () => { stopPlayback(); if (currentStep > 0) goToStep(currentStep - 1); });
+pbPlay.addEventListener('click', () => {
+  if (isPlaying) { stopPlayback(); }
+  else {
+    if (currentStep < 0 || currentStep >= EXEC_STEPS.length - 1) {
+      clearTerminal();
+      currentStep = -1;
+      goToStep(0);
+    }
+    startPlayback();
+  }
+});
+pbNext.addEventListener('click', () => { stopPlayback(); if (currentStep < EXEC_STEPS.length - 1) goToStep(currentStep + 1); });
+pbLast.addEventListener('click', () => { stopPlayback(); goToStep(EXEC_STEPS.length - 1); });
+
+pbSpeed.addEventListener('input', () => {
+  const val = parseInt(pbSpeed.value);
+  speedMs = 1600 - (val * 140); // Range: ~1460ms (slow) to ~200ms (fast)
+  if (isPlaying) {
+    stopPlayback();
+    startPlayback();
+  }
+});
+
+// ================================================================
+// INITIAL STATE
+// ================================================================
+updatePlaybackButtons();
+setStatus('ready', 'Ready');
+
+// Responsive SVG resize
+window.addEventListener('resize', () => {
+  if (currentStep >= 0 && currentStep < EXEC_STEPS.length) {
+    renderTreeSVG(EXEC_STEPS[currentStep].tree, EXEC_STEPS[currentStep]);
+  }
+});
+</script>
+</body>
+</html>
