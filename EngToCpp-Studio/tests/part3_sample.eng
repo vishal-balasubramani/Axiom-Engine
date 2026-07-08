@@ -1,0 +1,29 @@
+blueprint Shape
+protected
+create number sides
+public
+setup with number n
+    set sides to n
+finish
+action describe
+    if sides is greater than 4
+        show "many sides"
+        if sides is greater than 10
+            show "a lot!"
+        otherwise
+            show "just many"
+        finish
+    otherwise
+        show "few sides"
+    finish
+finish
+finish blueprint
+
+create Shape s with 6
+run s.describe
+
+create number total is 0
+for i from 0 to 3
+    increase total by i
+finish
+show total

@@ -1,0 +1,848 @@
+<title>EngToCpp Studio</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9A%99%EF%B8%8F%3C/text%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #1c1c22;
+    --bg-panel: #232329;
+    --bg-elevated: #2b2b33;
+    --border: #38383f;
+    --text: #e9e9ee;
+    --text-dim: #9a9aa5;
+    --text-faint: #6f6f7a;
+    --accent: #5b9dff;
+    --accent-dim: rgba(91, 157, 255, 0.14);
+    --accent-text: #bcd8ff;
+    --danger: #f0575d;
+    --danger-dim: rgba(240, 87, 93, 0.10);
+    --warning: #e8a33d;
+    --warning-dim: rgba(232, 163, 61, 0.10);
+    --mono: ui-monospace, "Cascadia Mono", "SF Mono", Consolas, "Liberation Mono", Menlo, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+
+  /* Elements below set their own 'display' (flex, etc.), which as author
+     CSS otherwise outranks the UA stylesheet's [hidden]{display:none} --
+     so the hidden attribute would silently stop hiding anything. */
+  [hidden] { display: none !important; }
+
+  html, body {
+    height: 100%;
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    overflow: hidden;
+  }
+
+  button {
+    font-family: var(--sans);
+  }
+
+  button:focus-visible,
+  textarea:focus-visible,
+  .tab:focus-visible,
+  .diag-card:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .app {
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ---------- top bar ---------- */
+
+  .topbar {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 56px;
+    padding: 0 20px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg-panel);
+  }
+
+  .brand {
+    font-weight: 600;
+    font-size: 15px;
+    letter-spacing: 0.2px;
+    color: var(--text);
+  }
+
+  .actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .btn {
+    border: 1px solid var(--border);
+    background: var(--bg-elevated);
+    color: var(--text);
+    border-radius: 6px;
+    padding: 8px 14px;
+    font-size: 13px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    transition: background 0.1s ease, border-color 0.1s ease;
+  }
+
+  .btn:hover { background: #33333c; }
+  .btn:active { transform: translateY(1px); }
+  .btn:disabled { opacity: 0.55; cursor: default; }
+
+  .btn-quiet {
+    background: transparent;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #0b1220;
+    font-weight: 600;
+  }
+
+  .btn-primary:hover { background: #6ea8ff; }
+
+  .kbd {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    opacity: 0.75;
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: rgba(0, 0, 0, 0.25);
+  }
+
+  .btn-primary .kbd { background: rgba(11, 18, 32, 0.22); }
+
+  /* ---------- workspace ---------- */
+
+  .workspace {
+    flex: 1 1 auto;
+    display: flex;
+    min-height: 0;
+  }
+
+  .pane {
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .editor-pane {
+    flex: 1 1 50%;
+    border-right: 1px solid var(--border);
+  }
+
+  .results-pane {
+    flex: 1 1 50%;
+  }
+
+  /* ---------- editor ---------- */
+
+  .editor-wrap {
+    flex: 1;
+    display: flex;
+    min-height: 0;
+    background: var(--bg);
+  }
+
+  .gutter {
+    flex: 0 0 auto;
+    min-width: 44px;
+    padding: 14px 10px 14px 0;
+    text-align: right;
+    overflow: hidden;
+    user-select: none;
+    color: var(--text-faint);
+    font-family: var(--mono);
+    font-size: 13px;
+    line-height: 1.6;
+    background: var(--bg-panel);
+    border-right: 1px solid var(--border);
+  }
+
+  .gutter-line {
+    height: calc(13px * 1.6);
+    transition: background 0.15s ease, color 0.15s ease;
+    border-radius: 3px;
+  }
+
+  .gutter-line.flash {
+    background: var(--accent-dim);
+    color: var(--accent-text);
+  }
+
+  #editor {
+    flex: 1;
+    border: none;
+    outline: none;
+    resize: none;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 13px;
+    line-height: 1.6;
+    padding: 14px 16px;
+    white-space: pre;
+    overflow: auto;
+    tab-size: 4;
+  }
+
+  /* ---------- tabs ---------- */
+
+  .tabs {
+    flex: 0 0 auto;
+    display: flex;
+    gap: 4px;
+    padding: 10px 16px 0;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg-panel);
+  }
+
+  .tab {
+    border: none;
+    background: transparent;
+    color: var(--text-dim);
+    padding: 9px 14px;
+    font-size: 13px;
+    cursor: pointer;
+    border-radius: 6px 6px 0 0;
+    border-bottom: 2px solid transparent;
+  }
+
+  .tab:hover { color: var(--text); }
+
+  .tab.active {
+    color: var(--text);
+    border-bottom: 2px solid var(--accent);
+  }
+
+  .tabpanel {
+    flex: 1;
+    min-height: 0;
+    display: none;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .tabpanel.active { display: flex; }
+
+  /* ---------- empty states ---------- */
+
+  .empty-state {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 40px;
+  }
+
+  .empty-state-inner {
+    max-width: 380px;
+    text-align: center;
+    color: var(--text-faint);
+    font-size: 13.5px;
+    line-height: 1.7;
+  }
+
+  /* ---------- output tab ---------- */
+
+  .output-content {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .status-line {
+    font-size: 12.5px;
+    color: var(--text-dim);
+  }
+
+  .status-line.ok { color: #7fd99a; }
+
+  .stdout-box {
+    font-family: var(--mono);
+    font-size: 13px;
+    line-height: 1.6;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 14px;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  .diag-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .diag-card {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--danger);
+    border-radius: 8px;
+    padding: 12px 14px;
+    cursor: pointer;
+  }
+
+  .diag-card.warning { border-left-color: var(--warning); }
+
+  .diag-card:hover { background: #303039; }
+
+  .diag-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 6px;
+  }
+
+  .diag-tag {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: var(--danger);
+  }
+
+  .diag-card.warning .diag-tag { color: var(--warning); }
+
+  .diag-line {
+    font-size: 12px;
+    color: var(--text-dim);
+  }
+
+  .diag-chip {
+    margin-left: auto;
+    font-size: 10.5px;
+    font-weight: 600;
+    color: #0b1220;
+    background: var(--accent);
+    padding: 2px 8px;
+    border-radius: 999px;
+  }
+
+  .diag-code {
+    font-family: var(--mono);
+    font-size: 12.5px;
+    background: rgba(0, 0, 0, 0.25);
+    border-radius: 5px;
+    padding: 6px 8px;
+    margin-bottom: 2px;
+    white-space: pre;
+    overflow-x: auto;
+  }
+
+  .diag-caret {
+    font-family: var(--mono);
+    font-size: 12.5px;
+    color: var(--danger);
+    padding: 0 8px 6px;
+    white-space: pre;
+  }
+
+  .diag-card.warning .diag-caret { color: var(--warning); }
+
+  .diag-problem, .diag-fix {
+    font-size: 12.5px;
+    line-height: 1.55;
+    color: var(--text);
+    margin-top: 4px;
+  }
+
+  .diag-problem strong, .diag-fix strong {
+    color: var(--text-dim);
+    font-weight: 600;
+  }
+
+  .hidden-note {
+    font-size: 12px;
+    color: var(--text-faint);
+    padding: 2px 2px 8px;
+  }
+
+  /* ---------- translation tab ---------- */
+
+  .translation-grid {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+  }
+
+  .trans-col {
+    flex: 1 1 50%;
+    min-width: 0;
+    overflow: auto;
+    font-family: var(--mono);
+    font-size: 12.5px;
+    line-height: 1.6;
+    padding: 10px 0;
+  }
+
+  .trans-col + .trans-col {
+    border-left: 1px solid var(--border);
+  }
+
+  .trans-col-header {
+    position: sticky;
+    top: 0;
+    background: var(--bg-panel);
+    color: var(--text-dim);
+    font-family: var(--sans);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    padding: 6px 14px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .trans-line {
+    display: flex;
+    padding: 1px 14px;
+    white-space: pre;
+    border-left: 3px solid transparent;
+    cursor: default;
+  }
+
+  .trans-line .ln {
+    color: var(--text-faint);
+    width: 34px;
+    flex: 0 0 auto;
+    text-align: right;
+    margin-right: 12px;
+    user-select: none;
+  }
+
+  .eng-col .trans-line { cursor: pointer; }
+
+  .trans-line.hl {
+    background: var(--accent-dim);
+    border-left-color: var(--accent);
+  }
+
+  /* ---------- responsive ---------- */
+
+  @media (max-width: 860px) {
+    .workspace { flex-direction: column; }
+    .editor-pane {
+      flex: 0 0 42vh;
+      border-right: none;
+      border-bottom: 1px solid var(--border);
+    }
+    .results-pane { flex: 1 1 auto; }
+    .translation-grid { flex-direction: column; }
+    .trans-col + .trans-col {
+      border-left: none;
+      border-top: 1px solid var(--border);
+    }
+  }
+</style>
+
+<div class="app">
+  <header class="topbar">
+    <div class="brand">EngToCpp Studio</div>
+    <div class="actions">
+      <button id="translateBtn" class="btn btn-quiet" type="button">Translate</button>
+      <button id="runBtn" class="btn btn-primary" type="button">
+        Run <span class="kbd">Ctrl+Enter</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <section class="pane editor-pane">
+      <div class="editor-wrap">
+        <div id="gutter" class="gutter"></div>
+        <textarea id="editor" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea>
+      </div>
+    </section>
+
+    <section class="pane results-pane">
+      <div class="tabs">
+        <button class="tab active" data-tab="output" type="button">Output</button>
+        <button class="tab" data-tab="translation" type="button">Translation</button>
+      </div>
+
+      <div id="outputTab" class="tabpanel active">
+        <div id="outputEmpty" class="empty-state"><div class="empty-state-inner">
+          Press <strong>Run</strong> (or Ctrl/Cmd+Enter) to compile and run your program.
+          Its output — or a plain-English explanation of what went wrong — will show up here.
+        </div></div>
+        <div id="outputContent" class="output-content" hidden></div>
+      </div>
+
+      <div id="translationTab" class="tabpanel">
+        <div id="translationEmpty" class="empty-state"><div class="empty-state-inner">
+          Press <strong>Translate</strong> to see your English code line by line, next to the
+          C++ it becomes. Hover (or click) a line on either side to see how it connects.
+        </div></div>
+        <div id="translationContent" class="translation-grid" hidden>
+          <div class="trans-col eng-col">
+            <div class="trans-col-header">English (.eng)</div>
+            <div id="engLines"></div>
+          </div>
+          <div class="trans-col cpp-col">
+            <div class="trans-col-header">C++</div>
+            <div id="cppLines"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var SAMPLE = [
+    'create number list scores is [88, 72, 95, 61, 79]',
+    'create number top',
+    'create decimal avg',
+    '',
+    'largest of scores into top',
+    'average of scores into avg',
+    '',
+    'show "Top score: " + top',
+    'show "Average score: " + avg',
+    '',
+    'if avg is greater than 75',
+    '    show "Solid class average!"',
+    'otherwise',
+    '    show "Let\'s push for a higher average."',
+    'finish',
+    ''
+  ].join('\n');
+
+  var editor = document.getElementById('editor');
+  var gutter = document.getElementById('gutter');
+  var runBtn = document.getElementById('runBtn');
+  var translateBtn = document.getElementById('translateBtn');
+
+  var tabs = document.querySelectorAll('.tab');
+  var outputTab = document.getElementById('outputTab');
+  var translationTab = document.getElementById('translationTab');
+  var outputEmpty = document.getElementById('outputEmpty');
+  var outputContent = document.getElementById('outputContent');
+  var translationEmpty = document.getElementById('translationEmpty');
+  var translationContent = document.getElementById('translationContent');
+  var engLines = document.getElementById('engLines');
+  var cppLines = document.getElementById('cppLines');
+
+  var lastEngToCpp = {};
+
+  // ------------------------------------------------------------------
+  // helpers
+  // ------------------------------------------------------------------
+
+  function escapeHtml(s) {
+    return String(s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function setActiveTab(name) {
+    tabs.forEach(function (t) {
+      t.classList.toggle('active', t.dataset.tab === name);
+    });
+    outputTab.classList.toggle('active', name === 'output');
+    translationTab.classList.toggle('active', name === 'translation');
+  }
+
+  tabs.forEach(function (t) {
+    t.addEventListener('click', function () { setActiveTab(t.dataset.tab); });
+  });
+
+  // ------------------------------------------------------------------
+  // editor gutter
+  // ------------------------------------------------------------------
+
+  function renderGutter() {
+    var count = editor.value.split('\n').length;
+    var have = gutter.children.length;
+    if (have < count) {
+      var frag = document.createDocumentFragment();
+      for (var i = have; i < count; i++) {
+        var d = document.createElement('div');
+        d.className = 'gutter-line';
+        d.textContent = String(i + 1);
+        d.dataset.line = String(i + 1);
+        frag.appendChild(d);
+      }
+      gutter.appendChild(frag);
+    } else if (have > count) {
+      for (var j = have; j > count; j--) {
+        gutter.removeChild(gutter.lastChild);
+      }
+    }
+  }
+
+  editor.addEventListener('input', renderGutter);
+  editor.addEventListener('scroll', function () {
+    gutter.scrollTop = editor.scrollTop;
+  });
+
+  editor.addEventListener('keydown', function (e) {
+    if (e.key === 'Tab') {
+      e.preventDefault();
+      var start = editor.selectionStart, end = editor.selectionEnd;
+      editor.value = editor.value.slice(0, start) + '    ' + editor.value.slice(end);
+      editor.selectionStart = editor.selectionEnd = start + 4;
+      renderGutter();
+    }
+  });
+
+  function selectLine(lineNumber) {
+    var lines = editor.value.split('\n');
+    if (lineNumber < 1 || lineNumber > lines.length) return;
+    var start = 0;
+    for (var i = 0; i < lineNumber - 1; i++) start += lines[i].length + 1;
+    var end = start + lines[lineNumber - 1].length;
+    editor.focus();
+    editor.setSelectionRange(start, end);
+
+    var lineHeight = 13 * 1.6;
+    var target = (lineNumber - 1) * lineHeight - editor.clientHeight / 2 + lineHeight;
+    editor.scrollTop = Math.max(0, target);
+    gutter.scrollTop = editor.scrollTop;
+
+    var gl = gutter.querySelector('[data-line="' + lineNumber + '"]');
+    if (gl) {
+      gl.classList.add('flash');
+      setTimeout(function () { gl.classList.remove('flash'); }, 900);
+    }
+  }
+
+  // ------------------------------------------------------------------
+  // diagnostics rendering (shared by Output cards)
+  // ------------------------------------------------------------------
+
+  function diagCardHtml(d) {
+    var sevClass = d.severity === 'warning' ? 'warning' : '';
+    var tag = d.severity === 'warning' ? 'WARNING' : (d.severity === 'crash' ? 'CRASH' : 'ERROR');
+    var head = '<div class="diag-head"><span class="diag-tag">' + tag + '</span>';
+    if (d.eng_line) head += '<span class="diag-line">Line ' + d.eng_line + '</span>';
+    if (d.fix_first) head += '<span class="diag-chip">Fix first</span>';
+    head += '</div>';
+
+    var code = '';
+    if (d.eng_text) {
+      code += '<div class="diag-code">' + escapeHtml(d.eng_text) + '</div>';
+      if (d.caret_len) {
+        code += '<div class="diag-caret">' + escapeHtml(' '.repeat(d.caret_col) + '^'.repeat(d.caret_len)) + '</div>';
+      }
+    } else if (d.raw) {
+      code += '<div class="diag-code">' + escapeHtml(d.raw) + '</div>';
+    }
+
+    var body =
+      '<div class="diag-problem"><strong>Problem:</strong> ' + escapeHtml(d.problem || '') + '</div>' +
+      '<div class="diag-fix"><strong>Fix:</strong> ' + escapeHtml(d.suggestion || '') + '</div>';
+
+    return '<div class="diag-card ' + sevClass + '" data-line="' + (d.eng_line || 0) + '" tabindex="0">' +
+      head + code + body + '</div>';
+  }
+
+  function renderDiagList(container, diagnostics, hidden) {
+    var html = diagnostics.map(diagCardHtml).join('');
+    if (hidden) {
+      html += '<div class="hidden-note">...and ' + hidden + ' more problem(s) not shown.</div>';
+    }
+    container.innerHTML = html;
+    container.querySelectorAll('.diag-card').forEach(function (card) {
+      card.addEventListener('click', function () {
+        var n = parseInt(card.dataset.line, 10);
+        if (n > 0) selectLine(n);
+      });
+      card.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          card.click();
+        }
+      });
+    });
+  }
+
+  // ------------------------------------------------------------------
+  // Run
+  // ------------------------------------------------------------------
+
+  function renderOutput(result) {
+    outputEmpty.hidden = true;
+    outputContent.hidden = false;
+
+    var html = '';
+    if (result.ok) {
+      html += '<div class="status-line ok">' + escapeHtml(result.text_report || 'Done.') + '</div>';
+      if (result.stdout) {
+        html += '<div class="stdout-box">' + escapeHtml(result.stdout) + '</div>';
+      } else {
+        html += '<div class="status-line">(no output)</div>';
+      }
+    } else {
+      if (result.stdout) {
+        html += '<div class="stdout-box">' + escapeHtml(result.stdout) + '</div>';
+      }
+      html += '<div class="diag-list" id="runDiagList"></div>';
+    }
+    outputContent.innerHTML = html;
+
+    if (!result.ok) {
+      renderDiagList(document.getElementById('runDiagList'), result.diagnostics || [], result.hidden || 0);
+    }
+  }
+
+  function runProgram() {
+    setActiveTab('output');
+    runBtn.disabled = true;
+    runBtn.textContent = 'Running…';
+
+    fetch('/api/run', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ source: editor.value, run_timeout: 8 })
+    })
+      .then(function (r) { return r.json(); })
+      .then(renderOutput)
+      .catch(function (err) {
+        renderOutput({
+          ok: false, stdout: '', hidden: 0,
+          diagnostics: [{
+            severity: 'error', eng_line: 0, eng_text: '', caret_col: 0, caret_len: 0,
+            problem: 'Could not reach the EngToCpp Studio server.',
+            suggestion: 'Check that the server is running and try again. (' + err + ')',
+            fix_first: true
+          }]
+        });
+      })
+      .finally(function () {
+        runBtn.disabled = false;
+        runBtn.innerHTML = 'Run <span class="kbd">Ctrl+Enter</span>';
+      });
+  }
+
+  runBtn.addEventListener('click', runProgram);
+  document.addEventListener('keydown', function (e) {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+      e.preventDefault();
+      runProgram();
+    }
+  });
+
+  // ------------------------------------------------------------------
+  // Translate
+  // ------------------------------------------------------------------
+
+  function highlightPair(engLine) {
+    document.querySelectorAll('.trans-line.hl').forEach(function (el) {
+      el.classList.remove('hl');
+    });
+    if (!engLine) return;
+    var e = engLines.querySelector('[data-eng="' + engLine + '"]');
+    if (e) e.classList.add('hl');
+    (lastEngToCpp[engLine] || []).forEach(function (cn) {
+      var c = cppLines.querySelector('[data-cpp="' + cn + '"]');
+      if (c) c.classList.add('hl');
+    });
+  }
+
+  function renderTranslation(result) {
+    translationEmpty.hidden = true;
+
+    if (!result.ok) {
+      translationContent.hidden = true;
+      translationEmpty.hidden = false;
+      translationEmpty.innerHTML = '<div class="diag-list" id="visDiagList" style="width:100%; max-width:480px; text-align:left;"></div>';
+      renderDiagList(document.getElementById('visDiagList'), result.diagnostics || [], 0);
+      return;
+    }
+
+    translationContent.hidden = false;
+    lastEngToCpp = {};
+    Object.keys(result.eng_to_cpp || {}).forEach(function (k) {
+      lastEngToCpp[k] = result.eng_to_cpp[k];
+    });
+
+    var engHtml = result.eng.map(function (r) {
+      var indent = escapeHtml('    '.repeat(r.depth));
+      return '<div class="trans-line" data-eng="' + r.n + '">' +
+        '<span class="ln">' + r.n + '</span>' + indent + escapeHtml(r.text) + '</div>';
+    }).join('');
+    engLines.innerHTML = engHtml;
+
+    var cppHtml = result.cpp.map(function (r) {
+      return '<div class="trans-line" data-cpp="' + r.n + '" data-owner="' + (r.eng_line || '') + '">' +
+        '<span class="ln">' + r.n + '</span>' + escapeHtml(r.text) + '</div>';
+    }).join('');
+    cppLines.innerHTML = cppHtml;
+
+    engLines.querySelectorAll('.trans-line').forEach(function (el) {
+      el.addEventListener('mouseenter', function () { highlightPair(parseInt(el.dataset.eng, 10)); });
+      el.addEventListener('mouseleave', function () { highlightPair(0); });
+      el.addEventListener('click', function () { selectLine(parseInt(el.dataset.eng, 10)); });
+    });
+    cppLines.querySelectorAll('.trans-line').forEach(function (el) {
+      el.addEventListener('mouseenter', function () {
+        highlightPair(el.dataset.owner ? parseInt(el.dataset.owner, 10) : 0);
+      });
+      el.addEventListener('mouseleave', function () { highlightPair(0); });
+    });
+  }
+
+  function translateProgram() {
+    setActiveTab('translation');
+    translateBtn.disabled = true;
+    var originalLabel = translateBtn.textContent;
+    translateBtn.textContent = 'Translating…';
+
+    fetch('/api/visualize', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ source: editor.value })
+    })
+      .then(function (r) { return r.json(); })
+      .then(renderTranslation)
+      .catch(function (err) {
+        renderTranslation({
+          ok: false,
+          diagnostics: [{
+            severity: 'error', eng_line: 0, eng_text: '', caret_col: 0, caret_len: 0,
+            problem: 'Could not reach the EngToCpp Studio server.',
+            suggestion: 'Check that the server is running and try again. (' + err + ')',
+            fix_first: true
+          }]
+        });
+      })
+      .finally(function () {
+        translateBtn.disabled = false;
+        translateBtn.textContent = originalLabel;
+      });
+  }
+
+  translateBtn.addEventListener('click', translateProgram);
+
+  // ------------------------------------------------------------------
+  // boot
+  // ------------------------------------------------------------------
+
+  editor.value = SAMPLE;
+  renderGutter();
+})();
+</script>

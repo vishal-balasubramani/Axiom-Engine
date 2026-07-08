@@ -1,0 +1,84 @@
+create number list nums is [5, 2, 9, 1, 7]
+create number biggest
+create number tiniest
+create decimal avg
+create number cnt
+create number sz
+
+sort nums
+size of nums into sz
+show "size is " + sz
+count 5 in nums into cnt
+show "count of 5 is " + cnt
+largest of nums into biggest
+show "largest is " + biggest
+smallest of nums into tiniest
+show "smallest is " + tiniest
+average of nums into avg
+show "average is " + avg
+clear nums
+size of nums into sz
+show "after clear size is " + sz
+
+create text s is "hello world"
+uppercase s
+show s
+lowercase s
+show s
+
+create text sliceme is "abcdefgh"
+create text sliced
+slice sliceme from 2 to 5 into sliced
+show "sliced is " + sliced
+
+create number convnum
+convert "42" to number into convnum
+show "converted number is " + convnum
+
+create decimal convdec
+convert "3.14" to decimal into convdec
+show "converted decimal is " + convdec
+
+create text convtext
+convert 99 to text into convtext
+show "converted text is " + convtext
+
+for i from 0 to 5
+    show "counting up " + i
+finish
+
+for j from 10 down to 0 by 2
+    show "counting down " + j
+finish
+
+create text color is "green"
+check color
+case "red"
+    show "stop"
+case "green"
+    show "go"
+default
+    show "unknown"
+finish check
+
+blueprint Animal
+protected
+create text name
+public
+setup with text n
+    set name to n
+finish
+action speak
+    show name + " makes a sound"
+finish
+finish blueprint
+
+blueprint Dog extends Animal
+action bark
+    show name + " barks"
+finish
+finish blueprint
+
+create Dog d with "Rex"
+run d.speak
+run d.bark
